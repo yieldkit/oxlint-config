@@ -136,6 +136,7 @@ export default {
     'slop/no-unbounded-retry': 'error',
     'slop/no-banner-comments': 'error',
     'slop/no-history-comments': 'error',
+    'slop/no-line-doc-comments': 'error',
     'slop/require-jsdoc': [
       'error',
       {
@@ -150,6 +151,22 @@ export default {
       files: ['**/main.{ts,tsx,mts,js,mjs}', '**/bin/**', '**/scripts/**'],
       rules: {
         'slop/no-effect-run-outside-entry': 'off',
+      },
+    },
+    {
+      // Declarations in tests, fixtures, stories, type declarations and tool config files need no
+      // JSDoc, so a comment above one is a note rather than misplaced documentation. A module
+      // header is still an overview nobody needs.
+      files: [
+        '**/*.test.*',
+        '**/*.spec.*',
+        '**/*.fixture.{ts,tsx}',
+        '**/*.stories.{ts,tsx}',
+        '**/*.d.ts',
+        '**/*.config.{ts,mts,cts,js,mjs,cjs}',
+      ],
+      rules: {
+        'slop/no-line-doc-comments': ['error', { checkDeclarations: false }],
       },
     },
     {

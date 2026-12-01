@@ -11,7 +11,7 @@ The preset:
 - extends [`@cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)
 - turns the `correctness`, `suspicious` and `perf` categories on as errors
 - enables type-aware linting with `typeCheck`
-- adds eighteen `slop/*` rules for patterns built-in rules don't catch: chained type assertions, raw `JSON.parse`, `throw` inside `Effect.gen`, unbounded retries, comments about plans and tickets, missing JSDoc, and more
+- adds nineteen `slop/*` rules for patterns built-in rules don't catch: chained type assertions, raw `JSON.parse`, `throw` inside `Effect.gen`, unbounded retries, comments about plans and tickets, missing JSDoc, `//` comments where JSDoc belongs, and more
 - optionally turns on Effect's own type-aware rules from [`@effect/tsgo`](https://github.com/Effect-TS/tsgo) through the `/effect` export, which catches floating Effects, leaked requirements and other mistakes that need type information (see [Effect](#effect))
 
 ## Install
@@ -149,7 +149,7 @@ Rule reference: [Effect-TS/tsgo/docs/rules](https://github.com/Effect-TS/tsgo/tr
 - Effect conventions from the `slop/*` rules: named `Effect.fn` spans, `Effect.run*` only in entrypoints, no catch-all handlers that swallow failures, no retry policies that never stop. They only apply to names imported from `effect`, `effect/*` or `@effect/*`.
 - Effect idioms that Cloudflare's rules would report stay allowed: `Effect.gen` without `yield` (`eslint/require-yield` is off), namespace imports of local modules (`import * as Body from './body.ts'`), data-first calls such as `Effect.catch(effect, handler)`, and `cause` as well as `error` for rejection handler parameters.
 - `slop/require-jsdoc` doesn't ask for JSDoc on brand markers (`readonly brand: unique symbol`), and `slop/blank-line-after-if` allows a blank line before a `return` that only collects earlier bindings (`return Repo.of({ find, save })`).
-- In `*.test.*` and `*.spec.*` files: the vitest plugin, no size limits, and no fixed sleeps. Tests, stories, fixtures, `.d.ts` files and `vite.config.ts` don't need JSDoc.
+- In `*.test.*` and `*.spec.*` files: the vitest plugin, no size limits, and no fixed sleeps. Tests, stories, fixtures, `.d.ts` files and `vite.config.ts` don't need JSDoc. In those files and in any `*.config.*` file, `slop/no-line-doc-comments` only checks module headers.
 - Cloudflare disables `no-explicit-any`, `no-non-null-assertion`, `no-unsafe-argument`, `no-unsafe-assignment`, `no-unsafe-member-access`, `only-throw-error`, and `unbound-method` for TypeScript files with a `.test`, `.spec`, `.integration`, or `.e2e` suffix before the extension and for TypeScript files under `__tests__/`.
 
 **Format** (`fmtConfig`):
@@ -181,6 +181,7 @@ Rule reference: [Effect-TS/tsgo/docs/rules](https://github.com/Effect-TS/tsgo/tr
 | `slop/no-unbounded-retry`          | `Effect.retry` with a policy that never stops (`Schedule.forever`, a bare `Schedule.exponential`)                          |                                          |
 | `slop/no-banner-comments`          | divider and `#region` comments                                                                                             |                                          |
 | `slop/no-history-comments`         | comments about plans, tickets or past changes                                                                              |                                          |
+| `slop/no-line-doc-comments`        | `//` module overview comments, and `//` comments directly above a declaration or member instead of JSDoc                   | `checkModuleHeader`, `checkDeclarations` |
 | `slop/require-jsdoc`               | missing multiline JSDoc on declarations, members, schemas                                                                  | `require{Zod,EffectSchema,Drizzle}JsDoc` |
 
 `slop/no-instanceof` replaces Cloudflare's `@nkzw/no-instanceof`. That rule bans built-ins such as `Date` and `HTMLElement`, but exempts any bare identifier ending in `Error` or `Exception`, so `instanceof HttpRequestError` passes. This rule turns that around:
@@ -230,6 +231,13 @@ The four Effect rules follow Effect's own guidance (the `AGENTS.md` shipped in t
 - Run effects once at the program's edge: `NodeRuntime.runMain` / `BunRuntime.runMain` in entrypoints, `ManagedRuntime` in framework adapters, `it.effect` from `@effect/vitest` in tests. Turn the rule off for adapter files with an override.
 - Recover from specific errors with `catchTag`, log before recovering, or make the intent explicit with `Effect.orElseSucceed` (fallback value) or `Effect.ignore` (discard).
 - Bound retries with `Schedule.recurs`, `Schedule.during` or `Schedule.upTo`, or pass `{ schedule, times }`. `Effect.repeat` forever is allowed; that's a normal daemon loop.
+
+`slop/no-line-doc-comments` reports `//` prose in the two places where documentation belongs:
+
+- Before the first statement of a module (after an optional shebang). A module needs no overview: move each fact into the JSDoc of the declaration it concerns, or delete it. There is no autofix, because where each fact goes is a judgement call.
+- On the line directly above a module-level declaration (function, class, variable, type, interface, enum, namespace, export), a class, interface, type-literal or enum member, or an object property that `slop/require-jsdoc` documents. The autofix rewrites the block as a multiline `/** … */` block. It is skipped when the declaration already has JSDoc, when another statement follows on the next line (the comment may describe the whole group), or when the text contains `*/` or looks like commented-out code.
+
+A comment separated from the declaration by a blank line, a comment inside a function body, and a trailing comment are not reported. Neither are tool directives (`@ts-expect-error`, `eslint-*`, `oxlint-*`, `biome-ignore`, `prettier-ignore`, `istanbul`/`c8` ignores, `/// <reference>`, any `@`-pragma), license and copyright headers, generated-file markers, `TODO`/`FIXME` notes, and `#region` markers, which `slop/no-banner-comments` reports. `checkModuleHeader: false` or `checkDeclarations: false` turns one half off.
 
 `workspaceScopes` lists package-scope prefixes, such as `['@acme/']`. Subpaths under those scopes are checked like local files; other scoped packages count as external.
 

@@ -11,9 +11,15 @@ import effect from './effect.ts';
 const TEST_FILES = ['sample.test.mts', 'sample.spec.js'];
 const FUNCTION_LINES = 105;
 const TEST_SOURCE = `export const helper = 1;
+// Shared fixture for the suite.
+export const fixture = 2;
 it.only('waits', () => {
   setTimeout(run, 10);
 ${'  run();\n'.repeat(FUNCTION_LINES)}});
+`;
+const DOC_SOURCE = `export const a = 1;
+// Describes b.
+export const b = 2;
 `;
 const SIZE_SOURCE = `export function run(a, b, c, d, e) {
   if (a) {
@@ -54,9 +60,21 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
 
       writeFileSync(join(fixture, 'size.js'), SIZE_SOURCE);
       writeFileSync(join(fixture, 'size.test.js'), SIZE_SOURCE);
+      writeFileSync(join(fixture, 'doc.js'), DOC_SOURCE);
+      writeFileSync(join(fixture, 'tool.config.mjs'), DOC_SOURCE);
       const result = spawnSync(
         process.execPath,
-        [vp, 'lint', '--format', 'unix', ...TEST_FILES, 'size.js', 'size.test.js'],
+        [
+          vp,
+          'lint',
+          '--format',
+          'unix',
+          ...TEST_FILES,
+          'size.js',
+          'size.test.js',
+          'doc.js',
+          'tool.config.mjs',
+        ],
         { cwd: fixture, encoding: 'utf8' },
       );
       assert.ifError(result.error);
@@ -80,6 +98,10 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
       expect(testFileReports.get(filename)).not.toContain('slop(require-jsdoc)');
     });
 
+    it(`allows line comments above declarations in ${filename}`, () => {
+      expect(testFileReports.get(filename)).not.toContain('slop(no-line-doc-comments)');
+    });
+
     it(`allows long functions in ${filename}`, () => {
       expect(testFileReports.get(filename)).not.toContain('eslint(max-lines-per-function)');
     });
@@ -90,6 +112,16 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
       expect(override?.rules).toHaveProperty('effecttsgo/strict-effect-provide', 'off');
     });
   }
+
+  it('reports line comments above declarations in production code', () => {
+    const reports = diagnostics.filter((line) => line.startsWith('doc.js:'));
+    expect(reports.join('\n')).toContain('slop(no-line-doc-comments)');
+  });
+
+  it('allows line comments above declarations in config files', () => {
+    const reports = diagnostics.filter((line) => line.startsWith('tool.config.mjs:'));
+    expect(reports.join('\n')).not.toContain('slop(no-line-doc-comments)');
+  });
 
   for (const rule of ['max-params', 'max-depth', 'complexity']) {
     it(`keeps ${rule} enabled only for the production fixture`, () => {
