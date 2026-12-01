@@ -103,6 +103,9 @@ export default {
     'eslint/no-underscore-dangle': ['error', { allow: ['_tag', '_tags'] }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'no-restricted-imports': ['error', { patterns: [...BASE_RESTRICTED_IMPORT_PATTERNS] }],
+    // A scrollable `<pre>` must take focus so keyboard users can scroll it (axe's
+    // `scrollable-region-focusable`), and `pre` has no interactive role to put on it instead.
+    'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel'], tags: ['pre'] }],
     'unicorn/no-abusive-eslint-disable': 'error',
     'unicorn/filename-case': ['error', { case: 'kebabCase' }],
     'oxc/no-accumulating-spread': 'error',
@@ -167,6 +170,14 @@ export default {
       ],
       rules: {
         'slop/no-line-doc-comments': ['error', { checkDeclarations: false }],
+      },
+    },
+    {
+      // Web pages spell the encoding the way HTML and the Encoding Standard do: `<meta
+      // charSet="utf-8">`, a router's `{ charSet: 'utf-8' }` head entry, `new TextDecoder('utf-8')`.
+      files: ['**/*.{jsx,tsx}'],
+      rules: {
+        'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
       },
     },
     {

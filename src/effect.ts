@@ -26,7 +26,8 @@ const EFFECT_RULE_NAMES: ReadonlySet<string> = new Set([
  * The base preset plus Effect's own type-aware rules from `@effect/tsgo`, all as errors. It needs
  * `@effect/tsgo` installed and lint run through its wrapper (`effect-tsgo vp check`), which loads
  * the patched Oxlint binding that provides the `effecttsgo` plugin. Tests and entrypoints may
- * provide layers directly, so `strict-effect-provide` is off there.
+ * provide layers directly, so `strict-effect-provide` is off there, and tests count
+ * `@effect/vitest`'s `it.effect` and `it.live` as test blocks.
  */
 export default {
   ...base,
@@ -44,6 +45,17 @@ export default {
   },
   overrides: [
     ...base.overrides,
+    {
+      // `it.effect` and `it.live` from `@effect/vitest` are test blocks, so an `expect` inside one
+      // isn't standalone.
+      files: ['**/*.test.*', '**/*.spec.*'],
+      rules: {
+        'vitest/no-standalone-expect': [
+          'error',
+          { additionalTestBlockFunctions: ['it.effect', 'it.live'] },
+        ],
+      },
+    },
     {
       files: [
         '**/*.test.*',

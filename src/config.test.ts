@@ -21,6 +21,13 @@ const DOC_SOURCE = `export const a = 1;
 // Describes b.
 export const b = 2;
 `;
+const PAGE_SOURCE = `export const scrollable = <pre tabIndex={0}>code</pre>;
+export const focusable = <div tabIndex={0}>text</div>;
+export const head = { meta: [{ charSet: 'utf-8' }] };
+export const decoder = new TextDecoder('utf8');
+`;
+const ENCODING_SOURCE = `export const encoding = 'utf-8';
+`;
 const SIZE_SOURCE = `export function run(a, b, c, d, e) {
   if (a) {
     if (b) {
@@ -62,6 +69,8 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
       writeFileSync(join(fixture, 'size.test.js'), SIZE_SOURCE);
       writeFileSync(join(fixture, 'doc.js'), DOC_SOURCE);
       writeFileSync(join(fixture, 'tool.config.mjs'), DOC_SOURCE);
+      writeFileSync(join(fixture, 'page.tsx'), PAGE_SOURCE);
+      writeFileSync(join(fixture, 'encoding.ts'), ENCODING_SOURCE);
       const result = spawnSync(
         process.execPath,
         [
@@ -74,6 +83,8 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
           'size.test.js',
           'doc.js',
           'tool.config.mjs',
+          'page.tsx',
+          'encoding.ts',
         ],
         { cwd: fixture, encoding: 'utf8' },
       );
@@ -113,6 +124,19 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
     });
   }
 
+  it('treats it.effect and it.live as test blocks in Effect tests', () => {
+    const override = effect.overrides.find(({ rules }) =>
+      Object.hasOwn(rules, 'vitest/no-standalone-expect'),
+    );
+    expect(override?.files.some((pattern) => matchesGlob('src/sample.test.ts', pattern))).toBe(
+      true,
+    );
+    expect(override?.rules).toHaveProperty('vitest/no-standalone-expect', [
+      'error',
+      { additionalTestBlockFunctions: ['it.effect', 'it.live'] },
+    ]);
+  });
+
   it('reports line comments above declarations in production code', () => {
     const reports = diagnostics.filter((line) => line.startsWith('doc.js:'));
     expect(reports.join('\n')).toContain('slop(no-line-doc-comments)');
@@ -121,6 +145,23 @@ export default { lint: { ...base, options: { ...base.options, typeAware: false, 
   it('allows line comments above declarations in config files', () => {
     const reports = diagnostics.filter((line) => line.startsWith('tool.config.mjs:'));
     expect(reports.join('\n')).not.toContain('slop(no-line-doc-comments)');
+  });
+
+  it('allows a focusable scrollable pre and keeps other non-interactive tab stops reported', () => {
+    const reports = diagnostics.filter((line) =>
+      line.includes('jsx-a11y(no-noninteractive-tabindex)'),
+    );
+    expect(reports.some((line) => line.startsWith('page.tsx:1:'))).toBe(false);
+    expect(reports.some((line) => line.startsWith('page.tsx:2:'))).toBe(true);
+  });
+
+  it('prefers utf-8 in JSX files and utf8 elsewhere', () => {
+    const reports = diagnostics.filter((line) =>
+      line.includes('unicorn(text-encoding-identifier-case)'),
+    );
+    expect(reports.some((line) => line.startsWith('page.tsx:3:'))).toBe(false);
+    expect(reports.some((line) => line.startsWith('page.tsx:4:'))).toBe(true);
+    expect(reports.some((line) => line.startsWith('encoding.ts:1:'))).toBe(true);
   });
 
   for (const rule of ['max-params', 'max-depth', 'complexity']) {
