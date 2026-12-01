@@ -12,6 +12,7 @@ import { noEffectRunOutsideEntry } from './rules/no-effect-run-outside-entry.ts'
 import { noFixedSleepInTests } from './rules/no-fixed-sleep-in-tests.ts';
 import { noHistoryComments } from './rules/no-history-comments.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
+import { noLineDocComments } from './rules/no-line-doc-comments.ts';
 import { noRawJsonParse } from './rules/no-raw-json-parse.ts';
 import { noSilentCatch } from './rules/no-silent-catch.ts';
 import { noTestsDirectory } from './rules/no-tests-directory.ts';
@@ -43,6 +44,7 @@ export default definePlugin({
     'no-unbounded-retry': noUnboundedRetry,
     'no-banner-comments': noBannerComments,
     'no-history-comments': noHistoryComments,
+    'no-line-doc-comments': noLineDocComments,
     'require-jsdoc': requireJsDoc,
   },
 });
