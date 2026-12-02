@@ -2,7 +2,7 @@ catalogMode: prefer
 
 catalog:
   '@cloudflare/oxlint-config': 0.2.0
-  '@effect/tsgo': 0.73.7
+  '@effect/tsgo': 0.74.1
   '@types/node': 26.6.11
   effect: 4.1.7
   typescript: ^7.0.2
@@ -20,13 +20,13 @@ peerDependencyRules:
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@effect/tsgo-darwin-arm64@0.73.7'
-  - '@effect/tsgo-darwin-x64@0.73.7'
-  - '@effect/tsgo-linux-arm64@0.73.7'
-  - '@effect/tsgo-linux-arm@0.73.7'
-  - '@effect/tsgo-linux-x64@0.73.7'
-  - '@effect/tsgo-win32-arm64@0.73.7'
-  - '@effect/tsgo-win32-x64@0.73.7'
-  - '@effect/tsgo@0.73.7'
+  - '@effect/tsgo-darwin-arm64@0.74.1'
+  - '@effect/tsgo-darwin-x64@0.74.1'
+  - '@effect/tsgo-linux-arm64@0.74.1'
+  - '@effect/tsgo-linux-arm@0.74.1'
+  - '@effect/tsgo-linux-x64@0.74.1'
+  - '@effect/tsgo-win32-arm64@0.74.1'
+  - '@effect/tsgo-win32-x64@0.74.1'
+  - '@effect/tsgo@0.74.1'
   - '@types/node@26.6.11'
   - effect@4.1.7
