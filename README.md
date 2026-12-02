@@ -121,7 +121,7 @@ Plain `vp lint` fails with `Unknown plugin: 'effecttsgo'`, so run CI and any `st
 
 Things to know:
 
-- `@effect/tsgo` pins exact Oxlint, tsrs and TypeScript versions. After upgrading `vite-plus` or `typescript`, wait for a matching `@effect/tsgo` release. Its `peerDependency` range here is `^0.73.4`.
+- `@effect/tsgo` pins exact Oxlint, tsrs and TypeScript versions. After upgrading `vite-plus` or `typescript`, wait for a matching `@effect/tsgo` release. Its `peerDependency` range here is `>=0.73.4`.
 - It ships native builds for Linux, macOS and Windows (x64 and arm64), but not for Linux musl (Alpine).
 - `typescript/explicit-module-boundary-types` is off: Effect code relies on inferred `Effect<A, E, R>` types, and the `effecttsgo/*` rules check the error and requirement channels instead.
 - In `*.test.*` and `*.spec.*` files, `effecttsgo/strict-effect-provide` is off, and `vitest/no-standalone-expect` counts `it.effect` and `it.live` from `@effect/vitest` as test blocks.
