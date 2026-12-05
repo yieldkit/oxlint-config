@@ -20,7 +20,7 @@ The preset:
 pnpm add -D @yieldkit/oxlint-config
 ```
 
-Requires `vite-plus` 1.7.0 or later. Node.js 22.18+, 24.11+ or 26+, the same range as Vite+.
+Requires `vite-plus` 1.7.0 or later and Node.js 24.11+ or 26+.
 
 ## Use
 
