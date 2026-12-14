@@ -1,6 +1,9 @@
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import type { SchemaPropertyKind } from './require-jsdoc-schemas.ts';
+import type {
+  ObjectExpressionProperty,
+  SchemaPropertyClassifier,
+} from './require-jsdoc-schemas.ts';
 
 /**
  * Normalized descriptor for an AST declaration that must carry multiline JSDoc.
@@ -39,13 +42,6 @@ const EXPRESSION_WRAPPER_TYPES = new Set([
   'TSNonNullExpression',
   'TSInstantiationExpression',
 ]);
-
-/**
- * Callback classifying an object literal property into an enabled schema field kind
- * (`DrizzleSchemaProperty`, `ZodSchemaProperty`, `EffectSchemaProperty`), or `null` when it is not
- * a recognized schema member.
- */
-type SchemaClassifier = (prop: ESTree.ObjectProperty) => SchemaPropertyKind | null;
 
 /**
  * Builds a `DocumentableDeclaration` pairing diagnostic kind and display name with the separate
@@ -256,7 +252,7 @@ const classifyPropertyDefinition = (
  * literal, distinguishing accessors, methods, shorthand properties, function-valued properties, and
  * value assignments.
  */
-const classifyTopLevelObjectPropertyKind = (node: ESTree.ObjectProperty): string => {
+const classifyTopLevelObjectPropertyKind = (node: ObjectExpressionProperty): string => {
   if (node.kind === 'get') {
     return 'GetAccessor';
   }
@@ -288,9 +284,9 @@ const classifyTopLevelObjectPropertyKind = (node: ESTree.ObjectProperty): string
  * ordinary object literals.
  */
 const classifyObjectProperty = (
-  node: ESTree.ObjectProperty,
+  node: ObjectExpressionProperty,
   sourceCode: SourceCode,
-  classifySchemaProperty: SchemaClassifier,
+  classifySchemaProperty: SchemaPropertyClassifier,
 ): DocumentableDeclaration | null => {
   if (node.parent.type !== 'ObjectExpression') {
     return null;
@@ -377,10 +373,10 @@ const classifyTopLevelDeclaration = (
 };
 
 /**
- * Type guard narrowing an AST `Property` node to an `ObjectProperty` owned by an `ObjectExpression`
- * (excluding destructuring `ObjectPattern` properties).
+ * Narrows an AST `Property` node to the members of an `ObjectExpression` so destructuring
+ * properties are exempt.
  */
-const isObjectProperty = (node: ESTree.Node): node is ESTree.ObjectProperty =>
+const isObjectExpressionProperty = (node: ESTree.Node): node is ObjectExpressionProperty =>
   node.type === 'Property' && node.parent.type === 'ObjectExpression';
 
 /**
@@ -389,7 +385,7 @@ const isObjectProperty = (node: ESTree.Node): node is ESTree.ObjectProperty =>
 export const getDocumentableDeclaration = (
   node: ESTree.Node,
   sourceCode: SourceCode,
-  classifySchemaProperty: SchemaClassifier,
+  classifySchemaProperty: SchemaPropertyClassifier,
 ): DocumentableDeclaration | null => {
   const topLevel = classifyTopLevelDeclaration(node, sourceCode);
   if (topLevel !== null) {
@@ -416,7 +412,7 @@ export const getDocumentableDeclaration = (
     return classifyVariableDeclarator(node, sourceCode);
   }
 
-  if (isObjectProperty(node)) {
+  if (isObjectExpressionProperty(node)) {
     return classifyObjectProperty(node, sourceCode, classifySchemaProperty);
   }
 

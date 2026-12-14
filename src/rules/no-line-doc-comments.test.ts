@@ -1,5 +1,11 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { noLineDocComments } from './no-line-doc-comments.ts';
 
@@ -457,15 +463,7 @@ export enum Color {
 export type Config = {
   // Where to write.
   out: string;
-};
-
-/**
- * A namespace.
- */
-export namespace Inner {
-  // A nested constant.
-  export const value = 1;
-}`,
+};`,
       output: `/**
  * Options.
  */
@@ -515,27 +513,20 @@ export type Config = {
    * Where to write.
    */
   out: string;
-};
-
-/**
- * A namespace.
- */
-export namespace Inner {
-  /**
-   * A nested constant.
-   */
-  export const value = 1;
-}`,
-      errors: Array.from({ length: 7 }, () => ({ messageId: 'declaration' })),
+};`,
+      errors: Array.from({ length: 6 }, () => ({ messageId: 'declaration' })),
     },
     {
-      name: 'converts comments above properties of a top-level constant object',
+      name: 'converts comments above properties and accessors of a top-level constant object',
       code: `/**
  * Limits.
  */
 export const LIMITS = {
   // Maximum upload size in bytes.
   maxBytes: 1024,
+
+  // Maximum upload size in kibibytes.
+  get maxKiB() { return this.maxBytes / 1024; },
 };`,
       output: `/**
  * Limits.
@@ -545,8 +536,13 @@ export const LIMITS = {
    * Maximum upload size in bytes.
    */
   maxBytes: 1024,
+
+  /**
+   * Maximum upload size in kibibytes.
+   */
+  get maxKiB() { return this.maxBytes / 1024; },
 };`,
-      errors: [{ messageId: 'declaration' }],
+      errors: [{ messageId: 'declaration' }, { messageId: 'declaration' }],
     },
     {
       name: 'converts comments above Effect Schema fields',
@@ -714,4 +710,61 @@ export { nativeFetch, nativePromise };`,
       errors: [{ messageId: 'declaration' }],
     },
   ],
+});
+
+it('converts a comment inside a namespace with its indentation', () => {
+  // RuleTester 1.97.0 visits the absent TSModuleDeclaration.attributes when locating this diagnostic.
+  const fixture = mkdtempSync(join(tmpdir(), 'oxlint-namespace-'));
+  try {
+    const plugin = new URL('../plugin.ts', import.meta.url).href;
+    const vp = fileURLToPath(import.meta.resolve('vite-plus/bin'));
+    const source = join(fixture, 'fixture.ts');
+    writeFileSync(join(fixture, 'package.json'), '{"name":"lint-fixture","type":"module"}');
+    writeFileSync(
+      join(fixture, 'vite.config.ts'),
+      `export default {
+  lint: {
+    jsPlugins: [{ name: 'slop', specifier: ${JSON.stringify(plugin)} }],
+    rules: { 'slop/no-line-doc-comments': 'error' },
+  },
+};
+`,
+    );
+    writeFileSync(
+      source,
+      `/**
+ * A namespace.
+ */
+export namespace Inner {
+  // A nested constant.
+  export const value = 1;
+}
+`,
+    );
+
+    const args = [vp, 'lint', '--format', 'unix', 'fixture.ts'];
+    const lint = spawnSync(process.execPath, args, { cwd: fixture, encoding: 'utf8' });
+    assert.ifError(lint.error);
+    assert.equal(lint.status, 1, lint.stderr || lint.stdout);
+    expect(lint.stdout).toMatch(
+      /^fixture\.ts:5:3: Line comments above a declaration .+ \[Error\/slop\(no-line-doc-comments\)\]$/m,
+    );
+    expect(lint.stdout).toContain('\n1 problem');
+
+    const fix = spawnSync(process.execPath, [...args, '--fix'], { cwd: fixture, encoding: 'utf8' });
+    assert.ifError(fix.error);
+    assert.equal(fix.status, 0, fix.stderr || fix.stdout);
+    expect(readFileSync(source, 'utf8')).toBe(`/**
+ * A namespace.
+ */
+export namespace Inner {
+  /**
+   * A nested constant.
+   */
+  export const value = 1;
+}
+`);
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 });

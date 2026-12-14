@@ -23,10 +23,19 @@ export interface SchemaJsDocOptions {
 /**
  * Schema-specific declaration kinds emitted for documented schema members.
  */
-export type SchemaPropertyKind =
-  | 'DrizzleSchemaProperty'
-  | 'ZodSchemaProperty'
-  | 'EffectSchemaProperty';
+type SchemaPropertyKind = 'DrizzleSchemaProperty' | 'ZodSchemaProperty' | 'EffectSchemaProperty';
+
+/**
+ * An object literal member with a key, including methods and accessors.
+ */
+export type ObjectExpressionProperty = ESTree.ObjectProperty | ESTree.ObjectMethodProperty;
+
+/**
+ * Classifies an object literal member as a field of an enabled schema builder.
+ */
+export type SchemaPropertyClassifier = (
+  node: ObjectExpressionProperty,
+) => SchemaPropertyKind | null;
 
 /**
  * Local identifiers, per enabled schema library, whose calls take an object of schema fields.
@@ -458,7 +467,7 @@ const isEffectSchemaCall = (
 export const createSchemaPropertyClassifier = (
   program: ESTree.Program,
   options: SchemaJsDocOptions,
-): ((node: ESTree.ObjectProperty) => SchemaPropertyKind | null) => {
+): SchemaPropertyClassifier => {
   const bindings = collectSchemaBindings(program, options);
 
   return (node) => {

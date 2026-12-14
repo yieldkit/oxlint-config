@@ -1,6 +1,6 @@
 {
   "name": "@yieldkit/oxlint-config",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Strict Oxlint and Oxfmt preset for Vite+: the Cloudflare rules, type-aware checks and custom slop/* rules against low-evidence TypeScript.",
   "keywords": [
     "effect",
@@ -75,7 +75,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.25.1",
+      "version": "12.29.0",
       "onFail": "download"
     }
   },
