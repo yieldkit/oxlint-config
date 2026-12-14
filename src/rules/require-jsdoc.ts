@@ -3,7 +3,10 @@ import type { Context, ESTree, Ranged, SourceCode } from 'vite-plus/lint/plugins
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import type { DocumentableDeclaration } from '../internal/require-jsdoc-declarations.ts';
-import type { SchemaJsDocOptions } from '../internal/require-jsdoc-schemas.ts';
+import type {
+  SchemaJsDocOptions,
+  SchemaPropertyClassifier,
+} from '../internal/require-jsdoc-schemas.ts';
 
 import {
   getDocumentableDeclaration,
@@ -216,9 +219,7 @@ const checkMemberSpacing = (context: Context, declaration: DocumentableDeclarati
 const inspectDeclaration = (
   context: Context,
   node: ESTree.Node,
-  classifySchemaProperty: (
-    prop: ESTree.ObjectProperty,
-  ) => ReturnType<ReturnType<typeof createSchemaPropertyClassifier>>,
+  classifySchemaProperty: SchemaPropertyClassifier,
 ): void => {
   const { sourceCode } = context;
   const candidate = getDocumentableDeclaration(node, sourceCode, classifySchemaProperty);

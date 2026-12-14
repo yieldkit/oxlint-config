@@ -86,13 +86,15 @@ The `/effect` export is the full preset plus Effect's own lint rules, maintained
 - `try`/`catch`, `Effect.run*`, `Promise.all`, `Date`, `Math.random`, `process.env`, `fetch`, timers, `console` and `JSON` inside Effect code
 - chained `Effect.provide` calls, providing layers outside entrypoints, and v3 APIs that v4 removed or renamed
 
-It enables Effect's `recommended` set, the rest of its correctness and anti-pattern categories, and the in-Effect platform rules (114 rules), all as errors. The platform rules apply inside Effect code only, so plain helpers can still use `Date` or `console`. Tests and entrypoints may provide layers directly.
+It enables Effect's `recommended` set, the rest of its correctness and anti-pattern categories, and the in-Effect platform rules, all as errors. The platform rules apply inside Effect code only, so plain helpers can still use `Date` or `console`. Tests and entrypoints may provide layers directly.
 
 ### Set up
 
 ```sh
 pnpm add -D @yieldkit/oxlint-config @effect/tsgo
 ```
+
+This release uses Effect 4.2.1 in its development toolchain.
 
 ```ts
 // vite.config.ts

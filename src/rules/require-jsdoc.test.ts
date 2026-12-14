@@ -465,6 +465,8 @@ const values = {
   one: 1,
   two,
   skip() {},
+  get label() { return 'ready'; },
+  set label(_value: string) {},
   nestedArrow: () => {},
   nestedFunction: function () {},
   nested: {
@@ -519,6 +521,8 @@ for (const loopArrow = () => {}; false;) {}`,
           data: { kind: 'TopLevelConstShorthandProperty', name: 'two' },
         },
         { messageId: 'missingJsDoc', data: { kind: 'MethodDeclaration', name: 'skip' } },
+        { messageId: 'missingJsDoc', data: { kind: 'GetAccessor', name: 'label' } },
+        { messageId: 'missingJsDoc', data: { kind: 'SetAccessor', name: 'label' } },
         {
           messageId: 'missingJsDoc',
           data: { kind: 'ArrowFunctionProperty', name: 'nestedArrow' },
@@ -701,6 +705,9 @@ import { object as defineObject } from 'zod/v4';
  */
 export const workspaceSchema = z.object({
   id: z.string(),
+  describe() { return 'workspace'; },
+  get label() { return 'workspace'; },
+  set label(_value: string) {},
   profile: defineObject({
     displayName: z.string(),
   }),
